@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Liver Pathology Quiz</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Cairo:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Hide Scrollbar */
+        * { -ms-overflow-style: none; scrollbar-width: none; }
+        *::-webkit-scrollbar { display: none; }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            touch-action: manipulation;
+        }
+
+        .quiz-container {
+            background-color: #1e1e1e;
+            border: 1px solid #333;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .q-count { color: #888; font-size: 0.9rem; font-weight: 500; }
+
+        .timer-box {
+            background-color: #2c2c2c;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            border: 1px solid #444;
+            min-width: 80px;
+            text-align: center;
+        }
+        
+        .timer-box.warning {
+            background-color: #4a1818;
+            color: #ff6b6b;
+            border-color: #ff6b6b;
+        }
+
+        /* Question Area */
+        .question-area {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-bottom: 20px;
+        }
+
+        .question-text {
+            font-family: 'Roboto', sans-serif;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+            color: #ffffff;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .option {
+            background-color: #2c2c2c;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            font-family: 'Roboto', sans-serif;
+            font-size: 1rem;
+            text-align: left;
+            transition: background 0.2s;
+            color: #ddd;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .option:active { background-color: #444; }
+
+        .opt-letter {
+            font-weight: bold;
+            color: #2979ff;
+            min-width: 25px;
+            display: inline-block;
+        }
+
+        .opt-text {
+            flex: 1;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+
+        /* Feedback Colors */
+        .option.correct {
+            background-color: #1b5e20 !important;
+            border-color: #00e676 !important;
+            color: #fff;
+        }
+        .option.correct .opt-letter { color: #fff; }
+
+        .option.wrong {
+            background-color: #b71c1c !important;
+            border-color: #ff1744 !important;
+            color: #fff;
+        }
+        .option.wrong .opt-letter { color: #fff; }
+
+        .disabled { pointer-events: none; }
+
+        /* Navigation */
+        .navigation {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            padding-top: 15px;
+            border-top: 1px solid #333;
+            flex-shrink: 0;
+        }
+
+        button {
+            background: #2979ff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 6px;
+            font-family: 'Roboto', sans-serif;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        button:disabled {
+            background-color: #444;
+            color: #888;
+            box-shadow: none;
+        }
+
+        /* Result Screen */
+        .result-screen {
+            display: none;
+            text-align: center;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .score-box {
+            background: #2c2c2c;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+
+        .big-score { font-size: 3rem; font-weight: bold; color: #2979ff; display: block; }
+
+        .review-section { text-align: left; margin-top: 10px; }
+        
+        .review-item {
+            background: #1e1e1e;
+            border-bottom: 1px solid #333;
+            padding: 15px 5px;
+        }
+
+        .review-q-text {
+            font-family: 'Roboto', sans-serif;
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz-screen" style="display:flex; flex-direction:column; height:100%;">
+        <div class="header">
+            <span class="q-count" id="q-progress"></span>
+            <div class="timer-box" id="timer-box">
+                <span id="timer">30</span>s
+            </div>
+        </div>
+        
+        <div class="question-area">
+            <div class="question-text" id="question-text"></div>
+            <ul class="options-list" id="options-list"></ul>
+        </div>
+        
+        <div class="navigation">
+            <button id="prev-btn" onclick="prevQuestion()" disabled>Prev</button>
+            <button id="next-btn" onclick="nextQuestion()">Next</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="result-screen">
+        <h2 style="color: #fff; margin-top:0;">Quiz Results</h2>
+        <div class="score-box">
+            <span class="big-score" id="score-text">0%</span>
+            <p id="score-detail" style="color:#aaa; margin:5px 0 0;">0 / 0 Correct</p>
+        </div>
+        <div class="review-section" id="review-list"></div>
+        <div style="padding: 20px 0;">
+            <button onclick="restartQuiz()" style="width:100%; background:#00c853;">Restart</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            question: "Which of the following changes in injured hepatocytes is potentially reversible?",
+            options: ["Bridging necrosis", "Fibrosis", "Steatosis", "Apoptosis"],
+            answer: 2 // C
+        },
+        {
+            question: "Cholestasis is best defined as:",
+            options: ["Accumulation of fat in hepatocytes", "Accumulation of bilirubin in hepatocytes", "Hepatocyte swelling due to hypoxia", "Fibrous tissue deposition"],
+            answer: 1 // B
+        },
+        {
+            question: "When liver injury becomes irreversible, hepatocytes most commonly die by",
+            options: ["Hypertrophy", "Regeneration", "Necrosis or apoptosis", "Fatty degeneration"],
+            answer: 2 // C
+        },
+        {
+            question: "Hepatic necrosis is most frequently associated with injury caused by",
+            options: ["Viral hepatitis", "Autoimmune disorders", "Hypoxia and ischemia", "Chronic inflammation"],
+            answer: 2 // C
+        },
+        {
+            question: "Apoptotic cell death predominates in",
+            options: ["Ischemic liver injury", "Viral, autoimmune, and drug-induced hepatitis", "Alcoholic liver disease", "Passive congestion of the liver"],
+            answer: 1 // B
+        },
+        {
+            question: "Widespread hepatocyte death may result in",
+            options: ["Steatosis", "Cholestasis", "Confluent necrosis", "Cirrhosis"],
+            answer: 2 // C
+        },
+        {
+            question: "Bridging necrosis refers to necrosis connecting",
+            options: ["Portal tracts to bile ducts", "Central veins to portal tracts", "Hepatic arteries to sinusoids", "Portal veins to hepatic arteries"],
+            answer: 1 // B
+        },
+        {
+            question: "Regeneration of lost hepatocytes occurs mainly through",
+            options: ["Proliferation of fibroblasts", "Activation of Kupffer cells", "Mitotic replication of adjacent hepatocytes", "Differentiation of inflammatory cells"],
+            answer: 2 // C
+        },
+        {
+            question: "Scar formation in the liver is more commonly a reaction to",
+            options: ["Mild acute injury", "Reversible cellular injury", "Chronic liver injury", "Transient hypoxia"],
+            answer: 2 // C
+        },
+        {
+            question: "Inflammation and immunologic reactions are involved in",
+            options: ["Many forms of liver disease", "Only infectious liver diseases", "Only acute liver diseases", "Congenital liver disorders only"],
+            answer: 0 // A
+        },
+        {
+            question: "Systemic inflammation affects the liver by",
+            options: ["Suppressing protein synthesis completely", "Altering metabolic and biosynthetic activities", "Preventing hepatocyte regeneration", "Causing fatty change only"],
+            answer: 1 // B
+        },
+        {
+            question: "Which of the following is an acute-phase reactant produced by the liver?",
+            options: ["Hemoglobin", "Albumin", "Insulin", "-reactive protein"],
+            answer: 3 // D
+        },
+        {
+            question: "Serum amyloid A protein is clinically significant because it",
+            options: ["Regulates bile secretion", "Is a liver detoxifying enzyme", "Acts as a precursor of some forms of amyloid", "Controls iron absorption"],
+            answer: 2 // C
+        },
+        {
+            question: "Hepcidin primarily functions as a regulator of",
+            options: ["Iron metabolism", "Protein synthesis", "Glucose metabolism", "Lipid metabolism"],
+            answer: 0 // A
+        },
+        {
+            question: "Acute hepatic failure usually develops as a result of",
+            options: ["Long-standing fibrosis", "Severe acute liver injury with massive necrosis", "Simple steatosis", "Chronic cholestasis"],
+            answer: 1 // B
+        },
+        {
+            question: "Chronic hepatic failure most commonly results from",
+            options: ["Acute hypoxic injury", "Fulminant viral hepatitis", "Advanced chronic liver disease", "Short-term drug toxicity"],
+            answer: 2 // C
+        },
+        {
+            question: "Acute (fulminant) hepatic failure most frequently occurs due to:",
+            options: ["Chronic cholestasis", "Wilson's disease", "Acute viral hepatitis", "Cirrhosis"],
+            answer: 2 // C
+        },
+        {
+            question: "Which of the following is LEAST likely to cause acute hepatic failure?",
+            options: ["Mushroom poisoning", "Acute alcoholic hepatitis", "NSAIDs toxicity", "Chronic active hepatitis"],
+            answer: 3 // D
+        },
+        {
+            question: "Hepatotoxic drug–induced acute liver failure may result from:",
+            options: ["Antihypertensive drugs", "Antidepressants", "Anticoagulants", "Antidiabetic agents"],
+            answer: 1 // B
+        },
+        {
+            question: "Acute hepatic failure during pregnancy is commonly associated with:",
+            options: ["Placenta previa", "Hyperemesis gravidarum", "Eclampsia", "Gestational diabetes"],
+            answer: 2 // C
+        },
+        {
+            question: "The MOST common cause of chronic hepatic failure is",
+            options: ["Chronic viral hepatitis", "Wilson’s disease", "Cirrhosis", "Chronic cholestasis"],
+            answer: 2 // C
+        },
+        {
+            question: "Which condition may lead to chronic hepatic failure?",
+            options: ["Acute viral hepatitis", "Mushroom poisoning", "Wilson’s disease", "Acute drug toxicity"],
+            answer: 2 // C
+        },
+        {
+            question: "Jaundice in hepatic failure results mainly from:",
+            options: ["Reduced albumin synthesis", "Accumulation of bilirubin", "Elevated ammonia", "Renal dysfunction"],
+            answer: 1 // B
+        },
+        {
+            question: "Hepatic encephalopathy may present with all EXCEPT:",
+            options: ["Behavioral changes", "Confusion", "Coma", "Polyuria"],
+            answer: 3 // D
+        },
+        {
+            question: "The primary pathogenic factor in hepatic encephalopathy is:",
+            options: ["Elevated bilirubin", "Reduced glucose levels", "Elevated ammonia levels", "Iron overload"],
+            answer: 2 // C
+        },
+        {
+            question: "Elevated ammonia in hepatic encephalopathy is associated with",
+            options: ["Increased neuronal activity", "Cerebral edema", "Renal vasodilation", "Improved cognition"],
+            answer: 1 // B
+        },
+        {
+            question: "Hyperkinetic circulation in liver failure is characterized by",
+            options: ["Decreased cardiac output", "Increased blood flow", "Increased vascular resistance", "Reduced plasma volume"],
+            answer: 1 // B
+        },
+        {
+            question: "Hepatorenal syndrome is defined as renal failure",
+            options: ["Due to intrinsic kidney disease", "Secondary to liver failure", "Caused by urinary obstruction", "Due to nephrotoxic drugs"],
+            answer: 1 // B
+        },
+        {
+            question: "In hepatorenal syndrome, renal dysfunction occurs despite:",
+            options: ["Severe dehydration", "Absence of intrinsic renal pathology", "Glomerular damage", "Tubular necrosis"],
+            answer: 1 // B
+        },
+        {
+            question: "Liver failure leads to increased production of which vasodilator?",
+            options: ["Angiotensin II", "Endothelin", "Nitric oxide", "Renin"],
+            answer: 2 // C
+        },
+        {
+            question: "Severe hepatic encephalopathy can ultimately lead to:",
+            options: ["Increased urine output", "Hypertension", "Coma and death", "Diabetes"],
+            answer: 2 // C
+        },
+        {
+            question: "The mechanism of renal dysfunction in HRS involves",
+            options: ["Direct kidney injury", "Splanchnic vasodilation, decreased renal perfusion, and reduced GFR", "Urinary tract obstruction", "Glomerulonephritis"],
+            answer: 1 // B
+        },
+        {
+            question: "A decrease in urine output with rising blood urea nitrogen and creatinine levels indicates",
+            options: ["Hyperkinetic circulation", "Azotemia", "Ascites", "Portal hypertension"],
+            answer: 1 // B
+        },
+        {
+            question: "Reduced glomerular filtration rate is a feature of",
+            options: ["Hepatic encephalopathy", "Hepatorenal syndrome", "Hepatopulmonary syndrome", "Chronic cholestasis"],
+            answer: 1 // B
+        },
+        {
+            question: "Hepatopulmonary syndrome is considered a",
+            options: ["Manifestation of hepatic failure", "Etiology of cirrhosis", "Renal complication", "Cause of hepatic failure"],
+            answer: 0 // A
+        },
+        {
+            question: "Coagulation defects in liver failure occur because",
+            options: ["Platelet destruction is increased", "The liver fails to excrete bile", "Coagulation factor production decreases", "Renal perfusion is reduced"],
+            answer: 2 // C
+        },
+        {
+            question: "Easy bruising and bleeding in liver failure are due to",
+            options: ["Hyperbilirubinemia", "Portal hypertension", "Reduced coagulation factors", "Ascites"],
+            answer: 2 // C
+        },
+        {
+            question: "Ascites and oedema in hepatic failure are classified as:",
+            options: ["Etiological factors", "Renal manifestations", "Clinical manifestations", "Endocrine disorders"],
+            answer: 2 // C
+        },
+        {
+            question: "Skin changes in liver failure are considered",
+            options: ["Causes", "Manifestations", "Pathogenetic factors", "End-stage features only"],
+            answer: 1 // B
+        },
+        {
+            question: "Endocrine changes are seen as part of",
+            options: ["Acute renal failure", "Cardiac failure", "Hepatic failure", "Pulmonary disease"],
+            answer: 2 // C
+        },
+        {
+            question: "Cirrhosis of the liver is best described as:",
+            options: ["A reversible inflammatory condition", "An acute hepatic disorder", "An irreversible end-stage liver disease", "A congenital liver abnormality"],
+            answer: 2 // C
+        },
+        {
+            question: "Cirrhosis represents one of the leading causes of death mainly in:",
+            options: ["Developing countries", "Eastern countries", "Western world", "Tropical regions"],
+            answer: 2 // C
+        },
+        {
+            question: "Which of the following is NOT a characteristic feature of cirrhosis?",
+            options: ["Involvement of the entire liver", "Preserved normal lobular architecture", "Formation of regenerative nodules", "Irregular bands of fibrosis"],
+            answer: 1 // B
+        },
+        {
+            question: "The hepatic lobular architecture in cirrhosis is",
+            options: ["Normal", "Hypertrophied", "Disorganized", "Absent"],
+            answer: 2 // C
+        },
+        {
+            question: "Regenerative nodules in cirrhosis are separated by",
+            options: ["Normal hepatocytes", "Fatty tissue", "Irregular bands of fibrosis", "Portal veins"],
+            answer: 2 // C
+        },
+        {
+            question: "Cirrhosis develops following:",
+            options: ["Acute viral infection only", "Hepatocellular necrosis of varying etiology", "Biliary obstruction only", "Renal failure"],
+            answer: 1 // B
+        },
+        {
+            question: "Fibrogenesis in cirrhosis occurs due to",
+            options: ["Increased bile secretion", "Continued destruction of hepatocytes", "Reduced blood supply", "Immune complex deposition"],
+            answer: 1 // B
+        },
+        {
+            question: "Collapse of normal lobular hepatic parenchyma is followed by",
+            options: ["Fatty change", "Fibrosis around necrotic cells", "Regeneration of bile ducts", "Portal hypertension"],
+            answer: 1 // B
+        },
+        {
+            question: "Regenerative nodules are formed due to",
+            options: ["Death of all hepatocytes", "Proliferation of bile ducts", "Survival and stimulation of hepatocytes", "Excess collagen deposition"],
+            answer: 2 // C
+        },
+        {
+            question: "The growth and proliferation of hepatocytes in cirrhosis occurs mainly due to:",
+            options: ["Inflammatory mediators", "Growth factors", "Autoimmune reactions", "Viral replication"],
+            answer: 1 // B
+        },
+        {
+            question: "Compensatory proliferation of hepatocytes in cirrhosis is restricted within:",
+            options: ["Hepatic lobules", "Portal triads", "Fibrous nodules", "Central veins"],
+            answer: 2 // C
+        },
+        {
+            question: "Regenerative nodules are formed as a result of",
+            options: ["Hepatocyte necrosis only", "Fat accumulation in liver cells", "Hepatocyte proliferation within fibrous tissue", "Obstruction of bile ducts"],
+            answer: 2 // C
+        },
+        {
+            question: "ascular reorganisation in cirrhosis occurs mainly due to:",
+            options: ["Increased bile secretion", "Damaged hepatic parenchyma and fibrous nodule formation", "Enlargement of hepatic artery", "Reduced portal blood flow"],
+            answer: 1 // B
+        },
+        {
+            question: "Newly formed vessels in fibrous septa are connected to",
+            options: ["Hepatic vein only", "Central vein only", "Portal triad vessels", "Inferior vena cava"],
+            answer: 2 // C
+        },
+        {
+            question: "Blood bypasses the hepatic parenchyma in cirrhosis because of",
+            options: ["Vascular reorganisation", "Hepatocyte hyperplasia", "Portal vein thrombosis", "Increased bile salts"],
+            answer: 0 // A
+        },
+        {
+            question: "Approximately what percentage of patients with cirrhosis are asymptomatic until late stages?",
+            options: ["10%", "25%", "40%", "70%"],
+            answer: 2 // C
+        },
+        {
+            question: "Which of the following is a nonspecific clinical manifestation of cirrhosis?",
+            options: ["Hematemesis", "Ascites", "Splenomegaly", "Weight loss"],
+            answer: 3 // D
+        },
+        {
+            question: "Pruritus in chronic liver disease is most commonly associated with",
+            options: ["Hypoalbuminemia", "Accumulation of bile salts", "Reduced clotting factors", "Increased ammonia levels"],
+            answer: 1 // B
+        },
+        {
+            question: "Portal hypertension in chronic liver failure results mainly from:",
+            options: ["Decreased portal blood flow", "Increased vascular resistance with increased portal flow", "Hepatic vein obstruction only", "Reduced arterial blood supply"],
+            answer: 1 // B
+        },
+        {
+            question: "Portosystemic shunts develop mainly due to",
+            options: ["Acute liver failure", "Hepatocyte necrosis", "Sustained portal hypertension", "Bile duct obstruction"],
+            answer: 2 // C
+        },
+        {
+            question: "What is the most common cause of ascites?",
+            options: ["Kidney failure", "Heart failure", "Portal hypertension due to cirrhosis", "Pancreatitis"],
+            answer: 2 // C
+        },
+        {
+            question: "What type of fluid is usually found in ascites caused by liver cirrhosis?",
+            options: ["Exudate", "Transudate", "Hemorrhagic", "Chylous"],
+            answer: 1 // B
+        },
+        {
+            question: "Which of the following may result from hyperestrogenemia in male patients with chronic liver failure?",
+            options: ["Ankle swelling", "Fever", "Palmar erythema and spider angiomas", "Easy bruising"],
+            answer: 2 // C
+        },
+        {
+            question: "What other effects can male hyperestrogenemia in chronic liver disease cause?",
+            options: ["Gynecomastia and hypogonadism", "Loss of appetite", "Gastrointestinal bleeding", "Reduced mobility"],
+            answer: 0 // A
+        },
+        {
+            question: "Most chronic liver diseases predispose to which condition?",
+            options: ["Hepatocellular carcinoma", "Pancreatic cancer", "Colon cancer", "Gastric cancer"],
+            answer: 0 // A
+        },
+        {
+            question: "How is jaundice medically defined?",
+            options: ["Yellow pigmentation of the skin or sclera due to elevated bilirubin", "Blue skin discoloration due to hypoxia", "Red skin due to inflammation", "White skin due to anemia"],
+            answer: 0 // A
+        },
+        {
+            question: "At what serum bilirubin level does jaundice become clinically apparent?",
+            options: ["0.5 mg/dl", "1 mg/dl", "2 mg/dl", "5 mg/dl"],
+            answer: 2 // C
+        },
+        {
+            question: "What is jaundice ?",
+            options: ["Redness of the skin due to inflammation", "Yellow pigmentation of the skin or sclera due to bilirubin accumulation", "Blue discoloration of the skin due to lack of oxygen", "Pale skin due to anemia"],
+            answer: 1 // B
+        },
+        {
+            question: "Why is jaundice particularly noticeable in some tissues?",
+            options: ["Because of high blood flow", "Because bilirubin has high affinity for elastic tissue", "Because of fat accumulation", "Because of melanin content"],
+            answer: 1 // B
+        },
+        {
+            question: "What is hyperbilirubinemia?",
+            options: ["High levels of bilirubin in the blood", "Absence of bilirubin in the urine", "Inability to digest bilirubin", "Low levels of bilirubin in the blood"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the normal range of total serum bilirubin?",
+            options: ["0.1 – 0.5 mg/dl", "0.3 – 1.3 mg/dl", "1.5 – 3 mg/dl", "2 – 5 mg/dl"],
+            answer: 1 // B
+        },
+        {
+            question: "What is one major mechanism that can cause jaundice?",
+            options: ["Increased bilirubin production (e.g., hemolytic anemias, blood resorption)", "Dehydration", "High cholesterol", "Low iron"],
+            answer: 0 // A
+        },
+        {
+            question: "Which of the following can cause increased bilirubin production leading to pre-hepatic jaundice?",
+            options: ["Viral hepatitis", "Gallstones", "Internal hemorrhage (e.g. alimentary tract bleeding, hematomas)", "Drug-induced liver injury"],
+            answer: 2 // C
+        },
+        {
+            question: "Ineffective erythropoiesis, such as in pernicious anemia or thalassemia, results in:",
+            options: ["Decreased bilirubin levels", "Increased bilirubin production", "Bile duct obstruction", "Only conjugated hyperbilirubinemia"],
+            answer: 1 // B
+        },
+        {
+            question: "What can cause decreased hepatic uptake of bilirubin?",
+            options: ["Drug interference with membrane carrier systems", "Gallstones", "Pancreatic carcinoma", "Cirrhosis"],
+            answer: 0 // A
+        },
+        {
+            question: "Which condition may cause decreased hepatic conjugation of bilirubin?",
+            options: ["Physiologic jaundice of the newborn", "Diffuse hepatocellular disease (e.g., viral or drug-induced hepatitis, cirrhosis)", "Both A and B", "External bile duct compression"],
+            answer: 2 // C
+        },
+        {
+            question: "Decreased excretion of bilirubin into bile may be caused by:",
+            options: ["Drug-induced canalicular membrane dysfunction (e.g., oral contraceptives, cyclosporine)", "Hepatocellular damage or toxicity", "Inflammatory destruction of intrahepatic bile ducts (e.g., PBC, PSC)", "All of the above"],
+            answer: 3 // D
+        },
+        {
+            question: "Which of the following can lead to post-hepatic (cholestatic) jaundice?",
+            options: ["Gallstones", "External compression (e.g., carcinoma of the pancreas)", "Intrahepatic bile duct inflammation", "All of the above"],
+            answer: 3 // D
+        },
+        {
+            question: "The old age classification of jaundice divides it into:",
+            options: ["Pre-hepatic, hepatic, post-hepatic", "Hemolytic, viral, drug-induced", "Conjugated, unconjugated, mixed", "Acute, chronic, fulminant"],
+            answer: 0 // A
+        },
+        {
+            question: "Hyperbilirubinemia caused by pre-hepatic and hepatic mechanisms is mainly",
+            options: ["Conjugated", "Unconjugated", "Mixed", "Only in urine"],
+            answer: 1 // B
+        },
+        {
+            question: "Hyperbilirubinemia caused by post-hepatic (cholestatic) causes is mainly:",
+            options: ["Conjugated", "Unconjugated", "Mixed", "Not detectable in serum"],
+            answer: 0 // A
+        },
+        {
+            question: "The presence of bilirubin in the urine indicates",
+            options: ["Unconjugated hyperbilirubinemia", "Conjugated hyperbilirubinemia", "Normal liver function", "Only pre-hepatic jaundice"],
+            answer: 1 // B
+        },
+        {
+            question: "Neonatal jaundice becomes clinically apparent when total serum bilirubin exceeds",
+            options: ["1 mg/dl", "2 mg/dl", "3 mg/dl", "5 mg/dl"],
+            answer: 2 // C
+        },
+        {
+            question: "Which type of hyperbilirubinemia is more common in neonates?",
+            options: ["Conjugated", "Unconjugated", "Mixed", "Only in urine"],
+            answer: 1 // B
+        },
+        {
+            question: "Why does physiologic neonatal jaundice occur?",
+            options: ["Immature hepatic machinery for conjugating and excreting bilirubin", "Excessive liver function at birth", "Low bilirubin production", "Viral infection"],
+            answer: 0 // A
+        },
+        {
+            question: "Which factor may exacerbate physiologic neonatal jaundice in breastfed babies?",
+            options: ["Low milk intake", "Action of bilirubin-deconjugating enzymes in breast milk", "High iron content in milk", "Vitamin D in milk"],
+            answer: 1 // B
+        },
+        {
+            question: "What is the main treatment for physiologic neonatal jaundice?",
+            options: ["Antibiotics", "Phototherapy with blue light", "Blood transfusion", "Surgery"],
+            answer: 1 // B
+        },
+        {
+            question: "Which of the following can cause neonatal hemolytic jaundice?",
+            options: ["Hemolytic disease of the newborn", "Kernicterus", "Congenital hemolytic disorders", "All of the above"],
+            answer: 3 // D
+        },
+        {
+            question: "Perinatal complications that can lead to neonatal jaundice include:",
+            options: ["Hemorrhage and sepsis", "Low birth weight only", "Prematurity only", "Breastfeeding"],
+            answer: 0 // A
+        },
+        {
+            question: "Gilbert’s syndrome in neonates causes",
+            options: ["Conjugated hyperbilirubinemia", "Unconjugated hyperbilirubinemia", "Mixed hyperbilirubinemia", "Only post-hepatic jaundice"],
+            answer: 1 // B
+        },
+        {
+            question: "Conjugated hyperbilirubinaemia in neonates may be caused by:",
+            options: ["Hereditary disorders", "Infections", "Metabolic diseases", "All of the above"],
+            answer: 3 // D
+        },
+        {
+            question: "Which of the following infections can cause conjugated neonatal jaundice?",
+            options: ["Rubella and herpes simplex", "Syphilis and toxoplasmosis", "Hepatitis B and C", "All of the above"],
+            answer: 3 // D
+        },
+        {
+            question: "Gram-negative sepsis in neonates may lead to",
+            options: ["Unconjugated hyperbilirubinaemia only", "Conjugated hyperbilirubinaemia", "Physiologic jaundice only", "Latent jaundice"],
+            answer: 1 // B
+        },
+        {
+            question: "Cystic fibrosis can cause neonatal jaundice due to",
+            options: ["Increased bilirubin production", "Conjugated hyperbilirubinaemia", "Unconjugated hyperbilirubinaemia", "Hemolysis"],
+            answer: 1 // B
+        },
+        {
+            question: "Neonatal hepatitis and congenital hepatic fibrosis are classified as:",
+            options: ["Hereditary causes", "Metabolic causes", "Idiopathic causes", "Infectious causes"],
+            answer: 2 // C
+        },
+        {
+            question: "Biliary atresia causing neonatal jaundice may be:",
+            options: ["Only intrahepatic", "Only extrahepatic", "Both intrahepatic and extrahepatic", "Not related to jaundice"],
+            answer: 2 // C
+        },
+        {
+            question: "Reye’s syndrome in neonates is associated with:",
+            options: ["Pre-hepatic jaundice", "Unconjugated hyperbilirubinaemia", "Conjugated hyperbilirubinaemia", "Physiologic jaundice"],
+            answer: 2 // C
+        },
+        {
+            question: "Accumulation of fat in hepatocytes is termed:",
+            options: ["Cholestasis", "Cirrhosis", "Steatosis", "Fibrosis"],
+            answer: 2 // C
+        },
+        {
+            question: "Hepatorenal syndrome is characterized by:",
+            options: ["Intrinsic renal disease", "Increased glomerular filtration rate", "Renal failure without intrinsic renal pathology", "Polyuria"],
+            answer: 2 // C
+        },
+        {
+            question: "key histological feature of cirrhosis is:",
+            options: ["Diffuse fatty change only", "Formation of nodules separated by fibrous bands", "Pure inflammatory infiltration", "Absence of fibrosis"],
+            answer: 1 // B
+        },
+        {
+            question: "Cirrhosis represents the:",
+            options: ["Reversible stage of liver injury", "Acute inflammatory reaction", "Irreversible end-stage of diffuse liver disease", "Temporary hepatocellular damage"],
+            answer: 2 // C
+        },
+        {
+            question: "Which of the following is a key feature of cirrhosis?",
+            options: ["Uniform liver architecture", "Fibrosis with regenerative nodules", "Increased hepatocyte function", "Absence of vascular changes"],
+            answer: 1 // B
+        },
+        {
+            question: "Hepatic encephalopathy is believed to be caused by elevated levels of:",
+            options: ["Bilirubin", "Albumin", "Ammonia", "Glucose"],
+            answer: 2 // C
+        },
+        {
+            question: "Chronic hepatic failure is most often due to:",
+            options: ["Acute viral hepatitis", "Mushroom poisoning", "Cirrhosis", "Eclampsia"],
+            answer: 2 // C
+        },
+        {
+            question: "Which of the following is a late manifestation of cirrhosis?",
+            options: ["Asymptomatic state", "Jaundice", "Normal liver function", "Increased appetite"],
+            answer: 1 // B
+        },
+        {
+            question: "Which sign is associated with hyperestrogenism in cirrhosis?",
+            options: ["Clubbing", "Spider angioma", "Cyanosis", "Bradycardia"],
+            answer: 1 // B
+        },
+        {
+            question: "Which malignancy is associated with cirrhosis?",
+            options: ["Cholangioma", "Hepatocellular carcinoma", "Pancreatic cancer", "Colon cancer"],
+            answer: 1 // B
+        },
+        {
+            question: "Ascites in cirrhosis is primarily due to:",
+            options: ["Increased albumin production", "Portal hypertension", "Decreased lymph formation", "Increased oncotic pressure"],
+            answer: 1 // B
+        },
+        {
+            question: "Pre-hepatic jaundice is caused by:",
+            options: ["Biliary obstruction", "Hepatocyte damage", "Hemolysis", "Gallstones"],
+            answer: 2 // C
+        },
+        {
+            question: "In pre-hepatic jaundice, which bilirubin is increased?",
+            options: ["Conjugated", "Unconjugated", "Mixed", "Direct"],
+            answer: 1 // B
+        },
+        {
+            question: "Post-hepatic jaundice is caused by:",
+            options: ["Hemolysis", "Hepatitis", "Biliary obstruction", "Anemia"],
+            answer: 2 // C
+        },
+        {
+            question: "Presence of bilirubin in urine indicates:",
+            options: ["Unconjugated bilirubin", "Conjugated bilirubin", "Hemoglobin", "Urobilinogen only"],
+            answer: 1 // B
+        },
+        {
+            question: "Accumulation of fat in hepatocytes is termed:",
+            options: ["Cholestasis", "Cirrhosis", "Steatosis", "Fibrosis"],
+            answer: 2 // C
+        },
+        {
+            question: "Apoptotic cell death predominates in:",
+            options: ["Hypoxic injury", "Ischemic injury", "Viral and autoimmune hepatitis", "Trauma"],
+            answer: 2 // C
+        },
+        {
+            question: "Physiologic neonatal jaundice usually resolves as hepatic conjugation matures at about:",
+            options: ["3 days", "1 week", "2 weeks", "1 month"],
+            answer: 2 // C
+        },
+        {
+            question: "Latent jaundice refers to:",
+            options: ["Bilirubin > 5 mg/dL", "Bilirubin between normal and 2 mg/dL", "Bilirubin < 0.3 mg/dL", "Severe jaundice"],
+            answer: 1 // B
+        },
+        {
+            question: "Breast milk may exacerbate neonatal jaundice due to:",
+            options: ["Increased hemolysis", "Deconjugating enzymes", "Viral infection", "Excess iron"],
+            answer: 1 // B
+        },
+        {
+            question: "Which type of jaundice shows mixed bilirubin elevation?",
+            options: ["Pre-hepatic", "Hepatic", "Post-hepatic", "Neonatal only"],
+            answer: 1 // B
+        },
+        {
+            question: "Reye's syndrome is associated with:",
+            options: ["Unconjugated hyperbilirubinaemia only", "Conjugated hyperbilirubinaemia", "Physiologic jaundice", "Breast milk jaundice"],
+            answer: 1 // B
+        },
+        {
+            question: "In obstructive jaundice, which bilirubin is elevated?",
+            options: ["Unconjugated", "Conjugated", "Indirect only", "None"],
+            answer: 1 // B
+        },
+        {
+            question: "Biliary atresia is a cause of:",
+            options: ["Unconjugated hyperbilirubinaemia", "Physiologic jaundice", "Conjugated hyperbilirubinaemia", "Kernicterus only"],
+            answer: 2 // C
+        },
+        {
+            question: "In liver failure, vasodilators such as nitric oxide lead to:",
+            options: ["Increased renal perfusion", "Decreased abdominal blood flow", "Reduced renal perfusion pressure", "Increased GFR"],
+            answer: 2 // C
+        },
+        {
+            question: "Gilbert's syndrome is associated with:",
+            options: ["Conjugated hyperbilirubinaemia", "Unconjugated hyperbilirubinaemia", "Biliary atresia", "Neonatal hepatitis"],
+            answer: 1 // B
+        },
+        {
+            question: "Acute (fulminant) hepatic failure most frequently occurs in:",
+            options: ["Cirrhosis", "Acute viral hepatitis", "Wilson's disease", "Chronic cholestasis"],
+            answer: 1 // B
+        },
+        {
+            question: "The most common type of neonatal jaundice is:",
+            options: ["Conjugated hyperbilirubinaemia", "Unconjugated hyperbilirubinaemia", "Mixed type", "Obstructive type"],
+            answer: 1 // B
+        },
+        {
+            question: "Physiologic jaundice of the newborn occurs mainly because:",
+            options: ["Increased bile duct obstruction", "Immature hepatic conjugation mechanisms", "Excess albumin production", "Increased renal excretion"],
+            answer: 1 // B
+        },
+        {
+            question: "Portosystemic shunts are produced principally by the:",
+            options: ["Narrowing of arteries", "Dilation of collateral vessels due to portal hypertension", "Increase in kidney size", "Destruction of the spleen"],
+            answer: 1 // B
+        },
+        {
+            question: "Which acute-phase reactant is a key regulator of iron metabolism?",
+            options: ["C-reactive protein", "Serum amyloid A", "Hepcidin", "Bilirubin"],
+            answer: 2 // C
+        },
+        {
+            question: "Which of the following is a cause of CONJUGATED hyperbilirubinaemia in neonates?",
+            options: ["Gilbert's syndrome", "Breastfeeding", "Biliary atresia", "Physiologic jaundice"],
+            answer: 2 // C
+        },
+        {
+            question: "Gallstones and pancreatic carcinoma cause jaundice by which mechanism?",
+            options: ["Increased bilirubin production", "Decreased hepatic conjugation", "Decreased excretion (Obstruction/Post-hepatic)", "Decreased hepatic uptake"],
+            answer: 2 // C
+        },
+        {
+            question: "The presence of bilirubin in the urine is a diagnostic sign of:",
+            options: ["Unconjugated hyperbilirubinaemia", "Conjugatedhyperbilirubinaemia", "Latent jaundice", "Hemolytic anemia"],
+            answer: 1 // B
+        },
+        {
+            question: "Neonatal jaundice appears in newborns when total serum bilirubin is more than:",
+            options: ["1 mg/dl", "2 mg/dl", "3 mg/dl", "0.5 mg/dl"],
+            answer: 2 // C
+        },
+        {
+            question: "Why is \"Physiologic Jaundice of the Newborn\" common?",
+            options: ["The baby is born with cirrhosis", "Hepatic machinery for conjugation is not fully mature until 2 weeks", "High levels of iron in the blood", "Early breastfeeding only"],
+            answer: 1 // B
+        },
+        {
+            question: "How does phototherapy help in treating neonatal jaundice?",
+            options: ["It kills bacteria in the liver", "It converts bilirubin into a soluble isomer excreted in urine", "It stimulates the appetite", "It hardens the skin"],
+            answer: 1 // B
+        },
+        {
+            question: "Splenomegaly in chronic liver disease is usually caused by:",
+            options: ["Direct infection of the spleen", "Long-standing portal hypertension", "Accumulation of bilirubin in the spleen", "Low protein diet"],
+            answer: 1 // B
+        },
+        {
+            question: "In cirrhosis, the process of forming fibrous tissue around necrotic liver cells is called:",
+            options: ["Regeneration", "Fibrogenesis", "Vascularization", "Steatosis"],
+            answer: 1 // B
+        },
+        {
+            question: "\"Latent jaundice\" refers to serum bilirubin levels between:",
+            options: ["0.3 and 1.3 mg/dl", "Normal and 2.0 mg/dl", "5.0 and 10.0 mg/dl", "Above 2.0 mg/dl"],
+            answer: 1 // B
+        },
+        {
+            question: "Hemolytic anemias cause jaundice primarily through which mechanism?",
+            options: ["Decreased hepatic uptake", "Increased bilirubin production (unconjugated)", "Decreased excretion into bile", "Obstruction of bile ducts"],
+            answer: 1 // B
+        },
+        {
+            question: "Palmar erythema and spider angiomas in male cirrhotic patients are caused by:",
+            options: ["Hyperestrogenemia (impaired estrogen metabolism)", "High ammonia levels", "Low bilirubin", "Vitamin K deficiency"],
+            answer: 0 // A
+        },
+        {
+            question: "Jaundice (icterus) becomes clinically evident when total serum bilirubin exceeds:",
+            options: ["0.3 mg/dl", "1.3 mg/dl", "2.0 mg/dl", "0.1 mg/dl"],
+            answer: 2 // C
+        },
+        {
+            question: "Hepatorenal syndrome is characterized by:",
+            options: ["Intrinsic kidney disease", "Renal failure due to decreased renal perfusion in liver failure", "Kidney stones", "Increased urine output"],
+            answer: 1 // B
+        },
+        {
+            question: "In cirrhosis, blood often bypasses the hepatic parenchyma through:",
+            options: ["The bicipital groove", "Vascular reorganization (shunts) in fibrous septa", "Increased glomerular filtration", "The gallbladder"],
+            answer: 1 // B
+        },
+        {
+            question: "Which of the following is NOT one of the 4 characteristic features of Cirrhosis?",
+            options: ["Involvement of the entire liver", "Formation of nodules", "Disorganized lobular architecture", "Reversible accumulation of fat"],
+            answer: 3 // D
+        },
+        {
+            question: "Pruritus (itching) in chronic liver disease is suggested to be related to the accumulation of:",
+            options: ["Estrogen", "Bile salts", "Ammonia", "Urea"],
+            answer: 1 // B
+        },
+        {
+            question: "Why do coagulation defects occur in liver failure?",
+            options: ["The liver stops producing coagulation factors", "Bilirubin destroys platelets", "Vitamin C deficiency", "Excess ammonia in the blood"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the most common cause of ascites (peritoneal fluid accumulation)?",
+            options: ["Hypothyroidism", "Portal hypertension due to cirrhosis", "Bacterial infection", "Pregnancy"],
+            answer: 1 // B
+        },
+        {
+            question: "Acute (fulminant) hepatic failure most frequently occurs due to:",
+            options: ["Cirrhosis", "Wilson's disease", "Acute viral hepatitis", "Chronic cholestasis"],
+            answer: 2 // C
+        },
+        {
+            question: "Hepatic necrosis caused by hypoxia and ischemia is typically:",
+            options: ["Apoptotic", "Reversible", "Necrotic", "Steatotic"],
+            answer: 2 // C
+        },
+        {
+            question: "Regeneration of the liver primarily occurs through:",
+            options: ["Mitotic replication of adjacent hepatocytes", "Scar formation", "Conversion of fat into new cells", "Fibrogenesis"],
+            answer: 0 // A
+        },
+        {
+            question: "Which type of hepatocyte death predominates in viral and autoimmune hepatitis?",
+            options: ["Necrosis", "Apoptosis", "Steatosis", "Confluent Necrosis"],
+            answer: 1 // B
+        },
+        {
+            question: "Hepatic encephalopathy is believed to be caused by elevated blood levels of:",
+            options: ["Bilirubin", "Estrogen", "Ammonia", "Nitric oxide"],
+            answer: 2 // C
+        },
+        {
+            question: "Hemolytic anemia causes jaundice by:",
+            options: ["Decreased excretion", "Decreased conjugation", "Increased bilirubin production", "Drug toxicity"],
+            answer: 2 // C
+        },
+        {
+            question: "Scar formation occurs more often in:",
+            options: ["Mild acute injury", "Chronic injury", "Reversible injury", "Steatosis"],
+            answer: 1 // B
+        },
+        {
+            question: "Hepatic encephalopathy is mainly caused by increased:",
+            options: ["Bilirubin", "Glucose", "Ammonia", "Urea"],
+            answer: 2 // C
+        },
+        {
+            question: "Ascites fluid in cirrhosis is usually:",
+            options: ["Exudate", "Transudate", "Purulent", "Hemorrhagic"],
+            answer: 1 // B
+        },
+        {
+            question: "The most common type of neonatal hyperbilirubinaemia is:",
+            options: ["Conjugated", "Unconjugated", "Mixed", "Obstructive"],
+            answer: 1 // B
+        }
+    ];
+
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F']; 
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+    let timeLeft = 30;
+    let timerInterval;
+
+    const questionText = document.getElementById('question-text');
+    const optionsList = document.getElementById('options-list');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const qProgress = document.getElementById('q-progress');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const timerDisplay = document.getElementById('timer');
+    const timerBox = document.getElementById('timer-box');
+
+    function startTimer() {
+        timeLeft = 30;
+        timerDisplay.innerText = timeLeft;
+        timerBox.classList.remove('warning');
+        clearInterval(timerInterval);
+        
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerDisplay.innerText = timeLeft;
+            if (timeLeft <= 10) timerBox.classList.add('warning');
+            if (timeLeft === 0) {
+                clearInterval(timerInterval);
+                handleTimeUp();
+            }
+        }, 1000);
+    }
+
+    function handleTimeUp() {
+        userAnswers[currentQuestionIndex] = -1; // Mark as unanswered (-1)
+
+        const options = optionsList.children;
+        for (let i = 0; i < options.length; i++) {
+            options[i].classList.add('disabled');
+            options[i].style.opacity = "0.5";
+        }
+        nextQuestion();
+    }
+
+    function loadQuestion() {
+        const currentQuestion = questions[currentQuestionIndex];
+        const qText = currentQuestion.question.replace(/^\d+[\.\-]\s*/, '');
+        questionText.innerText = (currentQuestionIndex + 1) + ". " + qText;
+        
+        qProgress.innerText = `${currentQuestionIndex + 1} / ${questions.length}`;
+        optionsList.innerHTML = '';
+
+        const isAnswered = userAnswers[currentQuestionIndex] !== null;
+
+        currentQuestion.options.forEach((option, index) => {
+            const li = document.createElement('li');
+            li.classList.add('option');
+            
+            const letter = letters[index] || '';
+            li.innerHTML = `<span class="opt-letter">${letter}</span> <span class="opt-text">${option}</span>`;
+            
+            if (isAnswered) {
+                li.classList.add('disabled');
+                if (index === currentQuestion.answer) li.classList.add('correct');
+                if (index === userAnswers[currentQuestionIndex] && index !== currentQuestion.answer) li.classList.add('wrong');
+            } else {
+                li.onclick = () => selectOption(index, li);
+            }
+            optionsList.appendChild(li);
+        });
+
+        prevBtn.disabled = currentQuestionIndex === 0;
+        nextBtn.innerText = currentQuestionIndex === questions.length - 1 ? "Finish" : "Next";
+
+        if (!isAnswered) startTimer();
+        else {
+            clearInterval(timerInterval);
+            timerDisplay.innerText = "-";
+        }
+    }
+
+    function selectOption(selectedIndex, element) {
+        clearInterval(timerInterval);
+        userAnswers[currentQuestionIndex] = selectedIndex;
+        
+        const currentQuestion = questions[currentQuestionIndex];
+        const options = optionsList.children;
+
+        for (let i = 0; i < options.length; i++) options[i].classList.add('disabled');
+
+        if (selectedIndex === currentQuestion.answer) {
+            element.classList.add('correct');
+        } else {
+            element.classList.add('wrong');
+            setTimeout(() => {
+                options[currentQuestion.answer].classList.add('correct');
+            }, 1000);
+        }
+    }
+
+    function nextQuestion() {
+        if (currentQuestionIndex < questions.length - 1) {
+            currentQuestionIndex++;
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentQuestionIndex > 0) {
+            currentQuestionIndex--;
+            loadQuestion();
+        }
+    }
+
+    function showResults() {
+        clearInterval(timerInterval);
+        quizScreen.style.display = 'none';
+        resultScreen.style.display = 'block';
+        score = 0;
+        const reviewList = document.getElementById('review-list');
+        reviewList.innerHTML = '';
+
+        questions.forEach((q, index) => {
+            const userAnswer = userAnswers[index];
+            if (userAnswer === q.answer) score++;
+
+            const reviewItem = document.createElement('div');
+            reviewItem.classList.add('review-item');
+            
+            const qText = q.question.replace(/^\d+[\.\-]\s*/, '');
+
+            let optionsHtml = '';
+            q.options.forEach((opt, optIndex) => {
+                let style = 'padding:10px; margin-bottom:5px; border-radius:4px; font-family:Roboto; display:flex; gap:10px; text-align:left;';
+                let letterStyle = 'font-weight:bold; min-width:20px;';
+                
+                if (optIndex === q.answer) {
+                    style += 'background: #1b5e20; border: 1px solid #00e676; color:white;';
+                } else if (optIndex === userAnswer && userAnswer !== q.answer) {
+                    style += 'background: #b71c1c; border: 1px solid #ff1744; color:white;';
+                } else {
+                    style += 'background: #2c2c2c; color:#888; border: 1px solid #444;';
+                }
+                
+                optionsHtml += `
+                    <div style="${style}">
+                        <span style="${letterStyle}">${letters[optIndex]}</span>
+                        <span>${opt}</span>
+                    </div>`;
+            });
+
+            reviewItem.innerHTML = `
+                <div class="review-q-text">${index + 1}. ${qText}</div>
+                <div style="direction: ltr;">${optionsHtml}</div>
+            `;
+            reviewList.appendChild(reviewItem);
+        });
+
+        const percentage = Math.round((score / questions.length) * 100);
+        document.getElementById('score-text').innerText = percentage + "%";
+        document.getElementById('score-detail').innerText = `${score} / ${questions.length} Correct`;
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        quizScreen.style.display = 'flex';
+        resultScreen.style.display = 'none';
+        loadQuestion();
+    }
+
+    loadQuestion();
+</script>
+</body>
+</html>
